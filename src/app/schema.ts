@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const listingFormSchema = z.object({
   images: z.array(z.string()).min(1, "Please upload at least one image."),
+  lensUrl: z.string().optional(),
   brand: z.string().optional(),
   model: z.string().optional(),
   styleNumber: z.string().optional(),

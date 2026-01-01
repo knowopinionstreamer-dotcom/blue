@@ -1,37 +1,41 @@
 services:
-  poshmark-assistant:
+  blue-app:
     build:
       context: .
       target: development
-    container_name: poshmark-assistant
+    container_name: blue-app
     user: root
     ports:
-      - "3000:3000"
+      - "3001:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       - DATABASE_URL=file:/app/prisma/dev.db
       - NODE_ENV=development
       - WATCHPACK_POLLING=true
-      - OLLAMA_HOST=http://172.26.48.1:11434
-      - OLLAMA_MODEL=llama3.2
-      - GOOGLE_SEARCH_API_KEY=${GOOGLE_SEARCH_API_KEY}
-      - GOOGLE_SEARCH_CX=${GOOGLE_SEARCH_CX}
+      - OLLAMA_HOST=http://host.docker.internal:11434
+      - OLLAMA_MODEL=llama3.2:latest
       - GOOGLE_GENAI_API_KEY=${GOOGLE_GENAI_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - IMGBB_API_KEY=${IMGBB_API_KEY}
+      - NEXT_PUBLIC_IMGBB_API_KEY=${NEXT_PUBLIC_IMGBB_API_KEY}
     volumes:
       - .:/app
       - /app/.next
       - /app/node_modules
       - "/mnt/e/Homelab/Poshmark photos:/app/photos"
-      - "/mnt/e/WSL/Poshmark-Final-Vault:/app/obsidian"
+      - "/mnt/e/WSL/BLUE-Vault:/app/obsidian"
     command: npm run dev
     restart: always
 
-  obsidian-watcher:
+  blue-watcher:
     image: node:20
-    container_name: obsidian-watcher
+    container_name: blue-watcher
     user: root
     volumes:
       - .:/app
-      - "/mnt/e/WSL/Poshmark-Final-Vault:/app/obsidian"
+      - "/mnt/e/WSL/BLUE-Vault:/app/obsidian"
     working_dir: /app
     environment:
       - NODE_ENV=development

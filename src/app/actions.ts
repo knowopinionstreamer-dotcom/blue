@@ -1,6 +1,8 @@
 
 'use server';
 
+import { exec } from 'child_process';
+import { promisify } from 'util';
 import {
   analyzeImagesToGenerateItemDetails,
   ImageAnalysisForListingInput,
@@ -16,6 +18,18 @@ import {
   DraftGenerationInput,
   DraftGenerationOutput,
 } from '@/ai/flows/draft-generation';
+
+const execPromise = promisify(exec);
+
+export async function performLensScrape(imageUrl: string) {
+  try {
+    const { stdout } = await execPromise(`python3 src/scripts/lens_scraper.py ${imageUrl}`);
+    return JSON.parse(stdout);
+  } catch (error) {
+    console.error('Lens scrape failed:', error);
+    return { success: false };
+  }
+}
 
 export async function analyzeImagesAction(
   data: ImageAnalysisForListingInput

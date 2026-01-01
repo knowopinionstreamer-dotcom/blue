@@ -3,6 +3,10 @@ import path from 'path';
 
 const VAULT_DIR = '/app/obsidian/Poshmark Assistant';
 const FILES_TO_SYNC = [
+  'WORK_LOG.md',
+  'CHAT_LOG_2026-01-01.md',
+  'PROJECT_STATUS.md',
+  'src/scripts/lens_scraper.py',
   'STARTUP_GUIDE.md',
   'README.md',
   'INSTRUCTIONS.md',

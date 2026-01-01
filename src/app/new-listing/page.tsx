@@ -1,6 +1,4 @@
-'use client';
-
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useToast } from '@/hooks/use-toast';
@@ -8,34 +6,19 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import {
   analyzeImagesAction,
   draftGenerationAction,
-  pricingResearchAction,
 } from '@/app/actions';
-import { ArrowRight, CheckCircle2, FileText, Loader2 } from 'lucide-react';
+import { ArrowRight, Loader2 } from 'lucide-react';
 
 // UI Components
 import { Button } from '@/components/ui/button';
 import ImageUploader from '@/components/image-uploader';
 import ItemDetailsFields from '@/components/item-details-fields';
-import PricingResearch from '@/components/pricing-research';
 import ListingDraft from '@/components/listing-draft';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { listingFormSchema, type ListingFormValues } from '@/app/schema';
-import type { DraftGenerationOutput } from '@/ai/flows/draft-generation';
-import type { PricingResearchOutput } from '@/ai/flows/pricing-research';
 import ImagePreview from '@/components/image-preview';
 
-const defaultDisclaimer = `
-
-**BUYER INFORMATION (Please Read):**
-- Photos are of actual sale item and accurately represent its condition. Any marks or imperfections should be in the photos.
-- If you have any questions or concerns or want more photos, please ask BEFORE purchase.
-- The items color may be slightly different due to your screen settings and lighting.
-- Everything comes from a smoke-free, pet-free environment.
-- All reasonable offers considered. Bundle 2 or more items for discounted Price and Shipping.
-- Item is Cross-listed
-- Thanks for looking! Check out my other listings for more great items and prices!!!`;
-
-function PoshmarkProListerContent() {
+function BlueListerContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const activeTab = searchParams.get('tab') || 'upload';
@@ -47,14 +30,8 @@ function PoshmarkProListerContent() {
     router.push(`/new-listing?${params.toString()}`);
   };
 
-  const [loadingStates, setLoadingStates] = useState({
-    analysis: false,
-    textSearch: false,
-    draft: false,
-  });
-
-  const [textSearchResults, setTextSearchResults] = useState<PricingResearchOutput | null>(null);
-  const [listingDraft, setListingDraft] = useState<DraftGenerationOutput | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isDrafting, setIsDrafting] = useState(false);
 
   const form = useForm<ListingFormValues>({
     resolver: zodResolver(listingFormSchema),
@@ -67,9 +44,8 @@ function PoshmarkProListerContent() {
       color: '',
       gender: '',
       condition: 'Used',
-      title: '',
       description: '',
-      disclaimer: defaultDisclaimer,
+      title: '',
     },
   });
 
@@ -77,182 +53,59 @@ function PoshmarkProListerContent() {
 
   const handleImageUpload = (newImages: string[]) => {
     const currentImages = form.getValues('images');
-    form.setValue('images', [...currentImages, ...newImages], { shouldValidate: true });
-    setListingDraft(null);
-    setTextSearchResults(null);
+    form.setValue('images', [...currentImages, ...newImages]);
   };
 
   const handleImageRemove = (index: number) => {
     const currentImages = form.getValues('images');
-    const updatedImages = currentImages.filter((_, i) => i !== index);
-    form.setValue('images', updatedImages, { shouldValidate: true });
-    toast({
-      title: 'Image Removed',
-      description: `Image ${index + 1} has been removed.`,
-    });
-  };
-
-  const handleClearImages = () => {
-    form.reset({
-      images: [],
-      brand: '',
-      model: '',
-      size: '',
-      style: '',
-      color: '',
-      gender: '',
-      condition: 'Used',
-      title: '',
-      description: '',
-      targetPrice: undefined,
-      disclaimer: defaultDisclaimer,
-    });
-    setListingDraft(null);
-    setTextSearchResults(null);
+    form.setValue('images', currentImages.filter((_, i) => i !== index));
   };
 
   const handleAnalyze = async () => {
-    const images = form.getValues('images');
-    if (images.length === 0) {
-      toast({
-        variant: 'destructive',
-        title: 'No Images',
-        description: 'Please upload images before analyzing.',
-      });
+    const url = form.getValues('lensUrl');
+    if (!url) {
+      toast({ variant: 'destructive', title: 'Missing URL', description: 'Please paste the Google Lens URL first.' });
       return;
     }
-    setLoadingStates(prev => ({ ...prev, analysis: true }));
-    setActiveTab('details');
+    setIsAnalyzing(true);
     try {
-      const result = await analyzeImagesAction({ photoDataUris: images });
-      if (result) {
-        form.setValue('brand', result.brand || '');
-        form.setValue('model', result.model || '');
-        form.setValue('style', result.style || '');
-        form.setValue('color', result.color || '');
-        form.setValue('gender', result.gender || '');
-        form.setValue('condition', result.condition || 'Used');
-        form.setValue('description', result.description || '');
-        toast({
-          title: 'Analysis Complete',
-          description: 'Item details have been pre-filled by AI.',
-        });
-      }
+      const result = await analyzeImagesAction({ lensUrl: url });
+      form.reset({ ...form.getValues(), ...result });
+      toast({ title: 'Details Extracted!' });
     } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Analysis Failed',
-        description: (error as Error).message,
-      });
+      toast({ variant: 'destructive', title: 'Extraction Failed' });
     } finally {
-      setLoadingStates(prev => ({ ...prev, analysis: false }));
+      setIsAnalyzing(false);
     }
   };
-  
-  const handleTextSearch = async () => {
-    const { brand, model, size, condition } = form.getValues();
-    if (!brand || !model) {
-      toast({
-        variant: 'destructive',
-        title: 'Missing Information',
-        description: 'Please provide both Brand and Model for text search.',
-      });
-      return;
-    }
-    setLoadingStates(prev => ({ ...prev, textSearch: true }));
-    setTextSearchResults(null);
-    try {
-      const result = await pricingResearchAction({ brand, model, size, condition: condition || 'Used' });
-      setTextSearchResults(result);
-      if (result.suggestedPrice) {
-        form.setValue('targetPrice', result.suggestedPrice);
-      }
-      toast({ title: 'Text Search Complete' });
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Text Search Failed', description: (error as Error).message });
-    } finally {
-      setLoadingStates(prev => ({ ...prev, textSearch: false }));
-    }
-  };
-  
+
   const handleDraftGeneration = async () => {
     const values = form.getValues();
-    const { brand, model, style, color, gender, condition, disclaimer } = values;
-
-    const requiredFields = { brand, model, style, color, gender, condition };
-
-    for (const [key, value] of Object.entries(requiredFields)) {
-        if (!value) {
-            toast({
-                variant: 'destructive',
-                title: 'Missing Information',
-                description: `Please provide the '${key}' before generating a draft.`,
-            });
-            return;
-        }
-    }
-    
-    setLoadingStates(prev => ({ ...prev, draft: true }));
+    setIsDrafting(true);
     try {
-      const result = await draftGenerationAction({
-        brand: brand!,
-        model: model!,
-        style: style!,
-        color: color!,
-        gender: gender!,
-        condition: condition!,
-      });
+      const result = await draftGenerationAction(values);
       form.setValue('title', result.title);
-      form.setValue('description', result.description + (disclaimer || ''));
-      setListingDraft(result);
-      toast({ title: 'Draft Generated', description: 'Your listing title and description are ready.' });
+      form.setValue('description', result.description);
+      toast({ title: 'Listing Draft Ready!' });
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Draft Generation Failed', description: (error as Error).message });
+      toast({ variant: 'destructive', title: 'Drafting Failed' });
     } finally {
-      setLoadingStates(prev => ({ ...prev, draft: false }));
+      setIsDrafting(false);
     }
   };
-
-  const handleContinueToPricing = () => {
-    setActiveTab('pricing');
-    handleTextSearch();
-  }
-
-  const itemDetailsFooter = (
-     <>
-        <Button 
-            variant="outline" 
-            onClick={() => setActiveTab('draft')}
-            className="flex-1 sm:flex-none"
-        >
-            <FileText className="mr-2 h-4 w-4" />
-            Skip Pricing & Generate Listing
-        </Button>
-
-        <Button 
-            variant="secondary"
-            onClick={handleContinueToPricing}
-            className="flex-1 sm:flex-none"
-        >
-            Continue to AI Price Comparison
-            <ArrowRight className="ml-2 h-4 w-4" />
-        </Button>
-    </>
-  );
 
   return (
      <main className="container mx-auto p-4 md:p-8">
       <header className="mb-8 text-center">
-        <h1 className="text-4xl font-bold font-headline text-primary">Poshmark Assistant ver1.0</h1>
-        <p className="text-muted-foreground mt-2">Your AI-powered assistant for faster, smarter reselling.</p>
+        <h1 className="text-4xl font-bold font-headline text-primary">Project BLUE</h1>
+        <p className="text-muted-foreground mt-2">Fast Item Identification via Google Lens URL Scrape.</p>
       </header>
       <FormProvider {...form}>
          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-8">
-            <TabsList className="grid w-full grid-cols-4 h-auto p-1 bg-muted rounded-lg">
-              <TabsTrigger value="upload" className="py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm">1. Upload</TabsTrigger>
-              <TabsTrigger value="details" className="py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm">2. Details</TabsTrigger>
-              <TabsTrigger value="pricing" className="py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm">3. Pricing</TabsTrigger>
-              <TabsTrigger value="draft" className="py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm">4. Listing</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-3 h-auto p-1 bg-muted rounded-lg">
+              <TabsTrigger value="upload">1. Upload</TabsTrigger>
+              <TabsTrigger value="details">2. Details</TabsTrigger>
+              <TabsTrigger value="listing">3. Final Listing</TabsTrigger>
             </TabsList>
 
             <TabsContent value="upload">
@@ -260,66 +113,42 @@ function PoshmarkProListerContent() {
                     images={images}
                     onImageUpload={handleImageUpload}
                     onImageRemove={handleImageRemove}
-                    onClear={handleClearImages}
-                    onAnalyze={handleAnalyze}
-                    isLoading={loadingStates.analysis}
+                    onClear={() => form.reset()}
+                    onAnalyze={() => setActiveTab('details')}
+                    isLoading={false}
                 />
             </TabsContent>
             
             <TabsContent value="details">
                  <div className="space-y-8">
                     <ImagePreview images={images} showClearButton={false} />
-                    <ItemDetailsFields isAnalyzing={loadingStates.analysis} footerActions={itemDetailsFooter} />
-                </div>
-            </TabsContent>
-
-            <TabsContent value="pricing">
-                <div className="space-y-8">
-                    <ImagePreview images={images} showClearButton={false} />
-                    <div className="space-y-4">
-                        <PricingResearch 
-                          onTextSearch={handleTextSearch}
-                          isTextLoading={loadingStates.textSearch}
-                          textQueries={textSearchResults?.searchQueries || []}
-                          suggestedPrice={textSearchResults?.suggestedPrice}
-                          demand={textSearchResults?.demand}
-                          valueDrivers={textSearchResults?.valueDrivers}
-                          matchCount={textSearchResults?.matchCount}
-                          priceExplanation={textSearchResults?.priceExplanation}
-                        />
-                         <div className="flex justify-end">
-                            <Button onClick={() => { setActiveTab("draft"); handleDraftGeneration(); }} size="lg" variant="secondary" className="w-full sm:w-auto">
-                                I have my price, go to Final Step <CheckCircle2 className="ml-2 h-5 w-5" />
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-            </TabsContent>
-
-            <TabsContent value="draft">
-                <div className="space-y-8">
-                    <ImagePreview images={images} showClearButton={false} />
-                    <ListingDraft 
-                      onGenerateDraft={handleDraftGeneration} 
-                      isLoading={loadingStates.draft}
+                    <ItemDetailsFields 
+                        isAnalyzing={isAnalyzing} 
+                        onUrlScrape={handleAnalyze}
+                        footerActions={<Button onClick={() => { setActiveTab('listing'); handleDraftGeneration(); }}>Generate Final Listing <ArrowRight className="ml-2 h-4 w-4"/></Button>}
                     />
                 </div>
             </TabsContent>
 
+            <TabsContent value="listing">
+                <div className="space-y-8">
+                    <ImagePreview images={images} showClearButton={false} />
+                    <ListingDraft 
+                        onGenerateDraft={handleDraftGeneration} 
+                        isLoading={isDrafting}
+                    />
+                </div>
+            </TabsContent>
          </Tabs>
       </FormProvider>
     </main>
   );
 }
 
-export default function PoshmarkProListerPage() {
+export default function BlueListerPage() {
     return (
-        <Suspense fallback={
-            <div className="flex h-[70vh] items-center justify-center">
-                <Loader2 className="h-12 w-12 animate-spin text-primary" />
-            </div>
-        }>
-            <PoshmarkProListerContent />
+        <Suspense fallback={<div className="flex h-[70vh] items-center justify-center"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>}>
+            <BlueListerContent />
         </Suspense>
     );
 }

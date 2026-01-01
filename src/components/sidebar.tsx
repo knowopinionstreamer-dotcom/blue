@@ -1,10 +1,8 @@
-'use client';
-
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { LayoutDashboard, PlusCircle, Package, Settings, Image as ImageIcon, ExternalLink } from 'lucide-react';
+import { FileText, PlusCircle, Package, Image as ImageIcon, ExternalLink, ChevronDown, PenTool } from 'lucide-react';
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -14,50 +12,47 @@ export function Sidebar() {
       <div className="space-y-4 py-4">
         <div className="px-3 py-2">
           <h2 className="mb-2 px-4 text-xl font-semibold tracking-tight text-primary font-headline">
-            Poshmark Pro
+            Project BLUE
           </h2>
-          <div className="space-y-1">
-            <Link href="/">
-                <Button variant={pathname === '/' ? 'secondary' : 'ghost'} className="w-full justify-start">
-                    <LayoutDashboard className="mr-2 h-4 w-4" />
-                    Dashboard
-                </Button>
-            </Link>
-            <Link href="/new-listing">
-                <Button variant={pathname === '/new-listing' ? 'secondary' : 'ghost'} className="w-full justify-start">
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    New Listing
-                </Button>
-            </Link>
-            {pathname === '/new-listing' && (
-              <div className="ml-4 mt-1 space-y-1 border-l pl-4">
-                <Link href="/new-listing?tab=upload">
-                  <Button variant="ghost" size="sm" className="w-full justify-start text-xs h-8">
-                    1. Upload Photos
-                  </Button>
-                </Link>
-                <Link href="/new-listing?tab=details">
-                  <Button variant="ghost" size="sm" className="w-full justify-start text-xs h-8">
-                    2. Item Details
-                  </Button>
-                </Link>
-                <Link href="/new-listing?tab=pricing">
-                  <Button variant="ghost" size="sm" className="w-full justify-start text-xs h-8">
-                    3. Pricing Intel
-                  </Button>
-                </Link>
-                <Link href="/new-listing?tab=draft">
-                  <Button variant="ghost" size="sm" className="w-full justify-start text-xs h-8">
-                    4. Final Listing
-                  </Button>
-                </Link>
-              </div>
-            )}
+          <div className="space-y-4">
+            <div>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2 flex items-center px-4">
+                    <FileText className="mr-2 h-3 w-3" /> Details
+                </h3>
+                <div className="space-y-1">
+                    <Link href="/new-listing?tab=upload">
+                        <Button variant={pathname === '/new-listing' ? 'secondary' : 'ghost'} className="w-full justify-start text-sm">
+                            1. Upload Photos
+                        </Button>
+                    </Link>
+                    <Link href="/new-listing?tab=details">
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                            2. Item Details
+                        </Button>
+                    </Link>
+                </div>
+            </div>
+
+            <div>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2 flex items-center px-4">
+                    <PenTool className="mr-2 h-3 w-3" /> Description
+                </h3>
+                <div className="space-y-1">
+                    <Link href="/new-listing?tab=listing">
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                            1. Listing
+                        </Button>
+                    </Link>
+                        <Button variant={pathname === '/disclaimer' ? 'secondary' : 'ghost'} className="w-full justify-start text-sm">
+                        </Button>
+                    </Link>
+                </div>
+            </div>
           </div>
         </div>
         <div className="px-3 py-2">
           <h2 className="mb-2 px-4 text-lg font-semibold tracking-tight text-muted-foreground">
-            Reseller Tools
+            External Tools
           </h2>
           <div className="space-y-1">
              <a href="https://tools.joinflyp.com/my-items" target="_blank" rel="noopener noreferrer">

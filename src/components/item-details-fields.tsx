@@ -1,25 +1,26 @@
-'use client';
-
 import { useFormContext } from 'react-hook-form';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Copy } from 'lucide-react';
+import { Copy, Globe, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 type ItemDetailsFieldsProps = {
   isAnalyzing: boolean;
   footerActions?: React.ReactNode;
+  onUrlScrape?: (url: string) => void;
 };
 
 const FieldSkeleton = () => <Skeleton className="h-10 w-full" />;
 
-export default function ItemDetailsFields({ isAnalyzing, footerActions }: ItemDetailsFieldsProps) {
-  const { control, getValues } = useFormContext();
+export default function ItemDetailsFields({ isAnalyzing, footerActions, onUrlScrape }: ItemDetailsFieldsProps) {
+  const { control, getValues, watch } = useFormContext();
   const { toast } = useToast();
+  const currentUrl = watch('lensUrl');
+  
   const genders = ['Womens', 'Mens', 'Unisex', 'Kids'];
   const conditions = ['New with tags', 'Excellent used condition', 'Good used condition', 'Fair condition', 'Used'];
 
@@ -37,8 +38,41 @@ export default function ItemDetailsFields({ isAnalyzing, footerActions }: ItemDe
     <Card>
       <CardHeader>
         <CardTitle>Item Details</CardTitle>
+        <CardDescription>Paste your Google Lens URL to auto-fill these boxes.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-6">
+        
+        <div className="bg-primary/5 p-4 rounded-lg border border-primary/20">
+            <FormField
+                control={control}
+                name="lensUrl"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="text-primary font-bold">Step 2: Paste Google Lens URL here</FormLabel>
+                        <div className="flex gap-2">
+                            <FormControl>
+                                <Input 
+                                    placeholder="https://lens.google.com/search?p=..." 
+                                    {...field} 
+                                    className="bg-background"
+                                />
+                            </FormControl>
+                            <Button 
+                                type="button"
+                                variant="secondary"
+                                onClick={() => onUrlScrape && onUrlScrape(field.value)}
+                                disabled={!currentUrl || isAnalyzing}
+                            >
+                                {isAnalyzing ? <Loader2 className="animate-spin h-4 w-4" /> : <Globe className="h-4 w-4 mr-2" />}
+                                Extract
+                            </Button>
+                        </div>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {isAnalyzing ? (
             <>
@@ -57,7 +91,10 @@ export default function ItemDetailsFields({ isAnalyzing, footerActions }: ItemDe
                 name="brand"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Brand</FormLabel>
+                    <div className="flex items-center justify-between">
+                        <FormLabel>Brand</FormLabel>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => copyToClipboard('brand', 'Brand')} className="h-6 px-2 text-xs"><Copy className="h-3 w-3 mr-1"/>Copy</Button>
+                    </div>
                     <FormControl>
                         <Input placeholder="e.g. Nike" {...field} />
                     </FormControl>
@@ -70,7 +107,10 @@ export default function ItemDetailsFields({ isAnalyzing, footerActions }: ItemDe
                 name="model"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Model / Name</FormLabel>
+                    <div className="flex items-center justify-between">
+                        <FormLabel>Model / Name</FormLabel>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => copyToClipboard('model', 'Model')} className="h-6 px-2 text-xs"><Copy className="h-3 w-3 mr-1"/>Copy</Button>
+                    </div>
                     <FormControl>
                         <Input placeholder="e.g. Air Max 90" {...field} />
                     </FormControl>

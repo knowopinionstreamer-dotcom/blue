@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { Textarea } from './ui/textarea';
 
+
 type PricingResearchProps = {
     onTextSearch: () => void;
     isTextLoading: boolean;
@@ -36,8 +37,6 @@ const getPlatformName = (url: string) => {
 };
 
 export default function PricingResearch({ 
-    onTextSearch, 
-    isTextLoading, 
     textQueries, 
     suggestedPrice,
     demand,
