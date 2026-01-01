@@ -1,4 +1,4 @@
-# Poshmark Assistant
+# Project BLUE
 
 This repository contains the source code for the Poshmark Assistant, a web application designed to streamline the creation of Poshmark listings using AI.
 
@@ -18,3 +18,4 @@ This repository contains the source code for the Poshmark Assistant, a web appli
 *   **Database:** Prisma
 *   **Deployment:** Docker
 *   **File Sync:** Custom Node.js script
+# blue
