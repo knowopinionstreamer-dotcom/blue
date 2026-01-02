@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - ../data:/app/data
+      - ../tools:/app/tools
+    environment:
+      - NODE_ENV=development
+      - CHROME_DATA_DIR=/app/tools/chrome/profiles
+      - GPU_ENABLED=true
+    working_dir: /app
+    command: npm run dev
+    restart: unless-stopped
+    
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - ../data/redis:/data
+    restart: unless-stopped
+
+  chrome:
+    image: browserless/chrome:latest
+    ports:
+      - "3001:3000"
+    environment:
+      - TOKEN=secure-token-here
+      - CHROME_DATA_DIR=/app/tools/chrome/profiles
+      - CONCURRENT=1
+      - MAX_CONCURRENT_SESSIONS=1
+    volumes:
+      - ../tools/chrome:/app/tools/chrome
+    restart: unless-stopped
